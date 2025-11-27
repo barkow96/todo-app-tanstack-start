@@ -14,14 +14,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { ListTodoIcon, PlusIcon } from "lucide-react";
 
-const serverTodosLoader = createServerFn({ method: "GET" }).handler(() => {
+const todosLoaderServer = createServerFn({ method: "GET" }).handler(() => {
   const todos = db.query.todos.findMany();
   return todos;
 });
 
 export const Route = createFileRoute("/")({
   component: App,
-  loader: () => serverTodosLoader(),
+  loader: () => todosLoaderServer(),
 });
 
 function App() {
