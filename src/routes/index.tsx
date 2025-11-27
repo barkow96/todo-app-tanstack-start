@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Empty,
   EmptyContent,
@@ -8,11 +9,19 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { db } from "@/db";
 import type { Todo } from "@/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { ListTodoIcon, PlusIcon } from "lucide-react";
+import { EditIcon, ListTodoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 const todosLoaderServer = createServerFn({ method: "GET" }).handler(() => {
   const todos = db.query.todos.findMany();
@@ -82,6 +91,61 @@ function TodoListTable({ todos }: { todos: Todo[] }) {
     );
   }
 
-  // TODO: Display the list of todos
-  return null;
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead></TableHead>
+          <TableHead>Task</TableHead>
+          <TableHead>Created On</TableHead>
+          <TableHead className="w-0"></TableHead>
+        </TableRow>
+      </TableHeader>
+
+      <TableBody>
+        {todos.map((todo) => (
+          <TodoTableRow key={todo.id} {...todo} />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
+  return (
+    <TableRow>
+      <TableCell>
+        <Checkbox checked={isCompleted} />
+      </TableCell>
+
+      <TableCell
+        className={`font-medium ${isCompleted ? "line-through text-muted-foreground" : ""}`}
+      >
+        {name}
+      </TableCell>
+
+      <TableCell className="text-sm text-muted-foreground">
+        {formatDate(createdAt)}
+      </TableCell>
+
+      <TableCell>
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="icon-sm" asChild>
+            <Link to="/todos/$id/edit" params={{ id }}>
+              <EditIcon />
+            </Link>
+          </Button>
+
+          <Button variant="destructiveGhost" size="icon-sm">
+            <Trash2Icon />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function formatDate(date: Date) {
+  const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: "short" });
+  return formatter.format(date);
 }

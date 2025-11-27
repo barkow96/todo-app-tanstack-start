@@ -45,7 +45,7 @@ export function TodoForm() {
         aria-label="Name"
       />
 
-      <Button type="submit" disabled={isLoading}>
+      <Button type="submit" disabled={isLoading} className="cursor-pointer">
         <LoadingSwap isLoading={isLoading} className="flex gap-2 items-center">
           <PlusIcon /> Add
         </LoadingSwap>
