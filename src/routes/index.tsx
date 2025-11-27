@@ -25,6 +25,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { EditIcon, ListTodoIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { startTransition, useState } from "react";
 import z from "zod";
 
 const deleteTodoServerFn = createServerFn({ method: "POST" })
@@ -32,6 +33,15 @@ const deleteTodoServerFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await db.delete(todosSchema).where(eq(todosSchema.id, data.id));
     return { error: false };
+  });
+
+const toggleTodoServerFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.string().min(1), isCompleted: z.boolean() }))
+  .handler(async ({ data }) => {
+    await db
+      .update(todosSchema)
+      .set({ isCompleted: data.isCompleted })
+      .where(eq(todosSchema.id, data.id));
   });
 
 const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(() => {
@@ -125,15 +135,28 @@ function TodoListTable({ todos }: { todos: Todo[] }) {
 function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
   const router = useRouter();
   const deleteTodo = useServerFn(deleteTodoServerFn);
+  const toggleTodo = useServerFn(toggleTodoServerFn);
+  const [isCompletedLocal, setIsCompletedLocal] = useState(isCompleted);
 
   return (
-    <TableRow>
+    <TableRow
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest("[data-actions]")) return;
+
+        setIsCompletedLocal((prev) => !prev);
+        startTransition(async () => {
+          await toggleTodo({ data: { id, isCompleted: !isCompletedLocal } });
+          router.invalidate();
+        });
+      }}
+    >
       <TableCell>
-        <Checkbox checked={isCompleted} />
+        <Checkbox checked={isCompletedLocal} />
       </TableCell>
 
       <TableCell
-        className={`font-medium ${isCompleted ? "line-through text-muted-foreground" : ""}`}
+        className={`font-medium ${isCompletedLocal ? "line-through text-muted-foreground" : ""}`}
       >
         {name}
       </TableCell>
@@ -142,7 +165,7 @@ function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
         {formatDate(createdAt)}
       </TableCell>
 
-      <TableCell>
+      <TableCell data-actions>
         <div className="flex items-center justify-end gap-1">
           <Button variant="ghost" size="icon-sm" asChild>
             <Link to="/todos/$id/edit" params={{ id }}>
