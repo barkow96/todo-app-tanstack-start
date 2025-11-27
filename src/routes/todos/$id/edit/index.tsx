@@ -8,18 +8,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { db } from "@/db";
-import { todos } from "@/db/schema";
+import { todos as todosSchema } from "@/db/schema";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { ArrowLeftIcon } from "lucide-react";
 import { z } from "zod";
 
-const todoLoaderServer = createServerFn({ method: "GET" })
+const todoLoaderServerFn = createServerFn({ method: "GET" })
   .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     const todo = await db.query.todos.findFirst({
-      where: eq(todos.id, data.id),
+      where: eq(todosSchema.id, data.id),
     });
 
     if (!todo) throw notFound();
@@ -28,7 +28,7 @@ const todoLoaderServer = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/todos/$id/edit/")({
   component: RouteComponent,
-  loader: ({ params }) => todoLoaderServer({ data: { id: params.id } }),
+  loader: ({ params }) => todoLoaderServerFn({ data: { id: params.id } }),
 });
 
 function RouteComponent() {

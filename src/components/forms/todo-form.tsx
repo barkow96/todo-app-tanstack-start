@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { todos } from "@/db/schema";
+import { todos as todosSchema } from "@/db/schema";
 import type { Todo } from "@/types";
 import { redirect } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
@@ -15,7 +15,9 @@ import { LoadingSwap } from "../ui/loading-swap";
 const addTodoServer = createServerFn({ method: "POST" })
   .inputValidator(z.object({ name: z.string().min(1) }))
   .handler(async ({ data }) => {
-    await db.insert(todos).values({ name: data.name, isCompleted: false });
+    await db
+      .insert(todosSchema)
+      .values({ name: data.name, isCompleted: false });
 
     throw redirect({ to: "/" });
   });
@@ -23,7 +25,7 @@ const addTodoServer = createServerFn({ method: "POST" })
 const updateTodoServer = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: z.string().min(1), name: z.string().min(1) }))
   .handler(async ({ data }) => {
-    await db.update(todos).set(data).where(eq(todos.id, data.id));
+    await db.update(todosSchema).set(data).where(eq(todosSchema.id, data.id));
 
     throw redirect({ to: "/" });
   });

@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,19 +19,29 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { db } from "@/db";
+import { todos as todosSchema } from "@/db/schema";
 import type { Todo } from "@/types";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { eq } from "drizzle-orm";
 import { EditIcon, ListTodoIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import z from "zod";
 
-const todosLoaderServer = createServerFn({ method: "GET" }).handler(() => {
+const deleteTodoServerFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await db.delete(todosSchema).where(eq(todosSchema.id, data.id));
+    return { error: false };
+  });
+
+const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(() => {
   const todos = db.query.todos.findMany();
   return todos;
 });
 
 export const Route = createFileRoute("/")({
   component: App,
-  loader: () => todosLoaderServer(),
+  loader: () => todosLoaderServerFn(),
 });
 
 function App() {
@@ -112,6 +123,9 @@ function TodoListTable({ todos }: { todos: Todo[] }) {
 }
 
 function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
+  const router = useRouter();
+  const deleteTodo = useServerFn(deleteTodoServerFn);
+
   return (
     <TableRow>
       <TableCell>
@@ -136,9 +150,17 @@ function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
             </Link>
           </Button>
 
-          <Button variant="destructiveGhost" size="icon-sm">
+          <ActionButton
+            action={async () => {
+              const result = await deleteTodo({ data: { id } });
+              router.invalidate();
+              return result;
+            }}
+            variant="destructiveGhost"
+            size="icon-sm"
+          >
             <Trash2Icon />
-          </Button>
+          </ActionButton>
         </div>
       </TableCell>
     </TableRow>
