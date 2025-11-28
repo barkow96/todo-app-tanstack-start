@@ -19,7 +19,8 @@ import {
 } from "@/components";
 import { db } from "@/db";
 import { todos as todosSchema } from "@/db/schema";
-import type { Todo } from "@/types";
+import { todoWithTagsToTodoArrayMapper } from "@/mappers";
+import type { Todo, TodoWithTags } from "@/types";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
@@ -45,7 +46,7 @@ const toggleTodoServerFn = createServerFn({ method: "POST" })
 
 const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(
   async () => {
-    const todosWithTags = await db.query.todos.findMany({
+    const todosWithTags: TodoWithTags[] = await db.query.todos.findMany({
       with: {
         todoTags: {
           with: {
@@ -55,21 +56,7 @@ const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(
       },
     });
 
-    const todos = todosWithTags.map((todo) => ({
-      id: todo.id,
-      name: todo.name,
-      isCompleted: todo.isCompleted,
-      createdAt: todo.createdAt,
-      updatedAt: todo.updatedAt,
-      tags: todo.todoTags.map((todoTag) => ({
-        id: todoTag.tag.id,
-        name: todoTag.tag.name,
-        color: todoTag.tag.color,
-        createdAt: todoTag.tag.createdAt,
-      })),
-    }));
-
-    return todos;
+    return todoWithTagsToTodoArrayMapper(todosWithTags);
   },
 );
 
