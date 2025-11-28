@@ -20,7 +20,7 @@ import {
 import { db } from "@/db";
 import { todos as todosSchema } from "@/db/schema";
 import { todoWithTagsToTodoArrayMapper } from "@/mappers";
-import type { Todo, TodoWithTags } from "@/types";
+import type { Tag, Todo, TodoWithTags } from "@/types";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
@@ -145,7 +145,7 @@ function TodoListTable({ todos }: { todos: Todo[] }) {
   );
 }
 
-function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
+function TodoTableRow({ id, name, isCompleted, createdAt, tags }: Todo) {
   const router = useRouter();
   const deleteTodo = useServerFn(deleteTodoServerFn);
   const toggleTodo = useServerFn(toggleTodoServerFn);
@@ -168,10 +168,20 @@ function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
         <Checkbox checked={isCompletedLocal} />
       </TableCell>
 
-      <TableCell
-        className={`font-medium ${isCompletedLocal ? "line-through text-muted-foreground" : ""}`}
-      >
-        {name}
+      <TableCell className="flex gap-2 font-medium">
+        <p
+          className={
+            isCompletedLocal ? "line-through text-muted-foreground" : ""
+          }
+        >
+          {name}
+        </p>
+
+        {tags.map((tag) => (
+          <Badge key={tag.id} className={getTagColorClassname(tag)}>
+            {tag.name}
+          </Badge>
+        ))}
       </TableCell>
 
       <TableCell className="text-sm text-muted-foreground">
@@ -206,4 +216,39 @@ function TodoTableRow({ id, name, isCompleted, createdAt }: Todo) {
 function formatDate(date: Date) {
   const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: "short" });
   return formatter.format(date);
+}
+
+function getTagColorClassname(tag: Tag) {
+  const color = tag.color;
+
+  switch (color) {
+    case "#000000":
+      return "bg-black";
+    case "#FFFFFF":
+      return "bg-white";
+    case "red":
+      return "bg-red-500";
+    case "green":
+      return "bg-green-500";
+    case "blue":
+      return "bg-blue-500";
+    case "yellow":
+      return "bg-yellow-500";
+    case "purple":
+      return "bg-purple-500";
+    case "orange":
+      return "bg-orange-500";
+    case "pink":
+      return "bg-pink-500";
+    case "brown":
+      return "bg-brown-500";
+    case "gray":
+      return "bg-gray-500";
+    case "black":
+      return "bg-black";
+    case "white":
+      return "bg-white";
+    default:
+      return "bg-gray-500";
+  }
 }
