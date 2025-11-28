@@ -1,6 +1,6 @@
 import type { Todo, TodoWithTags } from "@/types";
 
-const todoWithTagsToTodoMapper = (todoWithTags: TodoWithTags): Todo => {
+export const todoWithTagsToTodoMapper = (todoWithTags: TodoWithTags): Todo => {
   return {
     id: todoWithTags.id,
     name: todoWithTags.name,

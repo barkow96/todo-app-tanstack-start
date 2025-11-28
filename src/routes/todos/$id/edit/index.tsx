@@ -9,6 +9,8 @@ import {
 } from "@/components";
 import { db } from "@/db";
 import { todos as todosSchema } from "@/db/schema";
+import { todoWithTagsToTodoMapper } from "@/mappers";
+import type { TodoWithTags } from "@/types";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
@@ -18,12 +20,20 @@ import { z } from "zod";
 const todoLoaderServerFn = createServerFn({ method: "GET" })
   .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
-    const todo = await db.query.todos.findFirst({
-      where: eq(todosSchema.id, data.id),
-    });
+    const todoWithTags: TodoWithTags | undefined =
+      await db.query.todos.findFirst({
+        where: eq(todosSchema.id, data.id),
+        with: {
+          todoTags: {
+            with: {
+              tag: true,
+            },
+          },
+        },
+      });
 
-    if (!todo) throw notFound();
-    return todo;
+    if (!todoWithTags) throw notFound();
+    return todoWithTagsToTodoMapper(todoWithTags);
   });
 
 export const Route = createFileRoute("/todos/$id/edit/")({

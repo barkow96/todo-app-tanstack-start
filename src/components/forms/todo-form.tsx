@@ -1,6 +1,6 @@
 import { Button, Input, LoadingSwap, MultiSelect } from "@/components";
 import { db } from "@/db";
-import { todos as todosSchema } from "@/db/schema";
+import { todoTags, todos as todosSchema } from "@/db/schema";
 import type { Tag, Todo } from "@/types";
 import { redirect } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
@@ -17,19 +17,54 @@ const getTagsServerFn = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const addTodoServerFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ name: z.string().min(1) }))
+  .inputValidator(
+    z.object({
+      name: z.string().min(1),
+      tagIds: z.array(z.string().min(1)).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
-    await db
+    const [newTodo] = await db
       .insert(todosSchema)
-      .values({ name: data.name, isCompleted: false });
+      .values({ name: data.name, isCompleted: false })
+      .returning({ id: todosSchema.id });
+
+    if (!data.tagIds || data.tagIds.length === 0) return;
+
+    await db.insert(todoTags).values(
+      data.tagIds.map((tagId) => ({
+        todoId: newTodo.id,
+        tagId: tagId,
+      })),
+    );
 
     throw redirect({ to: "/" });
   });
 
 const updateTodoServerFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: z.string().min(1), name: z.string().min(1) }))
+  .inputValidator(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      tagIds: z.array(z.string().min(1)).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
-    await db.update(todosSchema).set(data).where(eq(todosSchema.id, data.id));
+    await db
+      .update(todosSchema)
+      .set({ name: data.name })
+      .where(eq(todosSchema.id, data.id));
+
+    await db.delete(todoTags).where(eq(todoTags.todoId, data.id));
+
+    if (!data.tagIds || data.tagIds.length === 0) return;
+
+    await db.insert(todoTags).values(
+      data.tagIds.map((tagId) => ({
+        todoId: data.id,
+        tagId: tagId,
+      })),
+    );
 
     throw redirect({ to: "/" });
   });
@@ -40,7 +75,13 @@ export function TodoForm({ todo }: Props) {
   const nameRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [selectedTagNames, setSelectedTagNames] = useState<string[]>(() =>
+    (todo?.tags ?? []).map((tag) => tag.name),
+  );
+
+  const selectedTagIds: string[] = selectedTagNames
+    .map((name) => tags.find((tag) => tag.name === name)?.id)
+    .filter((id) => id !== undefined);
 
   const addTodo = useServerFn(addTodoServerFn);
   const updateTodo = useServerFn(updateTodoServerFn);
@@ -58,8 +99,11 @@ export function TodoForm({ todo }: Props) {
     if (!name) return;
 
     setIsLoading(true);
-    if (todo) await updateTodo({ data: { id: todo.id, name } });
-    else await addTodo({ data: { name } });
+    if (todo) {
+      await updateTodo({ data: { id: todo.id, name, tagIds: selectedTagIds } });
+    } else {
+      await addTodo({ data: { name, tagIds: selectedTagIds } });
+    }
     setIsLoading(false);
   }
 
@@ -80,8 +124,8 @@ export function TodoForm({ todo }: Props) {
 
         <MultiSelect
           options={tagOptions}
-          selected={selectedTagIds}
-          onChange={setSelectedTagIds}
+          selected={selectedTagNames}
+          onChange={setSelectedTagNames}
           placeholder="Select tag(s)"
         />
       </div>
