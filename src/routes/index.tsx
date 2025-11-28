@@ -43,10 +43,35 @@ const toggleTodoServerFn = createServerFn({ method: "POST" })
       .where(eq(todosSchema.id, data.id));
   });
 
-const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(() => {
-  const todos = db.query.todos.findMany();
-  return todos;
-});
+const todosLoaderServerFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const todosWithTags = await db.query.todos.findMany({
+      with: {
+        todoTags: {
+          with: {
+            tag: true,
+          },
+        },
+      },
+    });
+
+    const todos = todosWithTags.map((todo) => ({
+      id: todo.id,
+      name: todo.name,
+      isCompleted: todo.isCompleted,
+      createdAt: todo.createdAt,
+      updatedAt: todo.updatedAt,
+      tags: todo.todoTags.map((todoTag) => ({
+        id: todoTag.tag.id,
+        name: todoTag.tag.name,
+        color: todoTag.tag.color,
+        createdAt: todoTag.tag.createdAt,
+      })),
+    }));
+
+    return todos;
+  },
+);
 
 export const Route = createFileRoute("/")({
   component: App,
