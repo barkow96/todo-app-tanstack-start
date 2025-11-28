@@ -1,24 +1,22 @@
-import { LocalCountButtonClientOnly } from "@/components/buttons/local-count-button-client-only";
-import { ActionButton } from "@/components/ui/action-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
+  ActionButton,
+  Badge,
+  Button,
+  Checkbox,
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
-import {
+  LocalCountButtonClientOnly,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components";
 import { db } from "@/db";
 import { todos as todosSchema } from "@/db/schema";
 import type { Todo } from "@/types";

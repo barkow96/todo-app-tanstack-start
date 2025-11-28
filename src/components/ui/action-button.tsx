@@ -8,9 +8,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { LoadingSwap } from "@/components/ui/loading-swap";
+  Button,
+  LoadingSwap,
+} from "@/components";
 import type { ComponentProps, ReactNode } from "react";
 import { useTransition } from "react";
 import { toast } from "sonner";

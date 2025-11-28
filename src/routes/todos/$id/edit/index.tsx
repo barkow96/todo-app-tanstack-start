@@ -1,12 +1,12 @@
-import { TodoForm } from "@/components/forms/todo-form";
-import { Button } from "@/components/ui/button";
 import {
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+  TodoForm,
+} from "@/components";
 import { db } from "@/db";
 import { todos as todosSchema } from "@/db/schema";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
