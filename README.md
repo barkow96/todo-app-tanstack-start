@@ -1,310 +1,334 @@
-Welcome to your new TanStack app! 
+# TanStack Start Todo App
 
-# Getting Started
+A full-stack Todo application built with TanStack Start, demonstrating modern React patterns, server-side rendering, and seamless database integration.
 
-To run this application:
+## 🛠️ Tech Stack
+
+### Core Technologies
+
+- **Node.js**: v22.21.1
+- **npm**: v10.9.4
+- **React**: v19.2.0
+- **TypeScript**: v5.7.2
+
+### Main Frameworks & Libraries
+
+- **[TanStack Start](https://tanstack.com/start)**: Full-stack React framework with SSR/SSG capabilities
+- **[TanStack Router](https://tanstack.com/router)**: Type-safe file-based routing
+- **[Drizzle ORM](https://orm.drizzle.team/)**: v0.39.0 - TypeScript ORM for PostgreSQL
+- **[Drizzle Kit](https://orm.drizzle.team/kit-docs/overview)**: v0.30.6 - Database migration toolkit
+- **[Shadcn UI](https://ui.shadcn.com/)**: Re-usable component library built with Radix UI
+- **[Tailwind CSS](https://tailwindcss.com/)**: v4.0.6 - Utility-first CSS framework
+- **[Zod](https://zod.dev/)**: v4.1.13 - TypeScript-first schema validation
+
+### Database
+
+- **PostgreSQL**: v17.0 (via Docker)
+- **pg**: PostgreSQL client for Node.js
+
+### Development Tools
+
+- **Vite**: v7.1.7 - Fast build tool and dev server
+- **Vitest**: v3.0.5 - Unit testing framework
+- **ESLint** & **Prettier**: Code linting and formatting
+
+## 📋 Prerequisites
+
+Before running this application, ensure you have the following installed:
+
+1. **Node.js** (v22.21.1 or higher)
+2. **npm** (v10.9.4 or higher)
+3. **Docker** & **Docker Compose** (for PostgreSQL database)
+
+## 🗄️ Database Setup
+
+### Docker Configuration
+
+This project uses Docker to run a PostgreSQL database. The `docker-compose.yml` file is already configured in the root directory.
+
+### Environment Variables
+
+Create a `.env` file in the root directory with the following variables:
+
+```env
+# Database Configuration
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=your_secure_password_here
+DB_NAME=todo_db
+
+# Database URL (used by Drizzle)
+DATABASE_URL=postgresql://postgres:your_secure_password_here@localhost:5432/todo_db
+```
+
+**Important**: Replace `your_secure_password_here` with your own secure password. Never commit your actual `.env` file to version control.
+
+### Starting the Database
+
+1. Start the PostgreSQL container:
+
+```bash
+docker-compose up -d
+```
+
+2. Verify the container is running:
+
+```bash
+docker ps
+```
+
+3. Stop the database (when needed):
+
+```bash
+docker-compose down
+```
+
+## 🚀 Getting Started
+
+### Installation
+
+1. Install dependencies:
 
 ```bash
 npm install
-npm run start
 ```
 
-# Building For Production
+2. Generate database migrations (if schema changes):
 
-To build this application for production:
+```bash
+npm run db:generate
+```
+
+3. Push database schema:
+
+```bash
+npm run db:push
+```
+
+### Running the Application
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The application will be available at `http://localhost:3000`
+
+## 📜 Available Scripts
+
+### Development
+
+- `npm run dev` - Start development server on port 3000
+
+### Database Management
+
+- `npm run db:generate` - Generate migration files from schema changes
+- `npm run db:migrate` - Run pending migrations
+- `npm run db:push` - Push schema changes directly to database (useful in development)
+- `npm run db:pull` - Pull schema from database
+- `npm run db:studio` - Open Drizzle Studio (visual database editor)
+
+### Build & Production
+
+- `npm run build` - Build for production
+- `npm run serve` - Preview production build locally
+- `npm run start` - Start production server
+
+### Code Quality
+
+- `npm run lint` - Run ESLint
+- `npm run format` - Run Prettier
+- `npm run check` - Format with Prettier and fix with ESLint
+
+### Testing
+
+- `npm run test` - Run tests with Vitest
+
+## 🎯 Key Concepts: TanStack Start
+
+This application demonstrates several important patterns when working with TanStack Start:
+
+### 1. **Server/Client Code Execution**
+
+In TanStack Start, code is executed **both on the server and client** by default. This is crucial for SSR (Server-Side Rendering) and hydration.
+
+### 2. **Explicit Server-Side Code**
+
+When you need code to run **only on the server**, use:
+
+- `createServerFn()` - Creates server-only functions
+- Functions with "Server" in the name (e.g., `addTodoServer`, `todoLoaderServerFn`)
+
+Example:
+
+```typescript
+const deleteTodoServerFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await db.delete(todosSchema).where(eq(todosSchema.id, data.id));
+    return { error: false };
+  });
+```
+
+### 3. **Explicit Client-Only Code**
+
+When you need code to run **only on the client** (e.g., accessing `localStorage`, `window`):
+
+**Option A**: Use `<ClientOnly>` component wrapper:
+
+```typescript
+<ClientOnly fallback={<LoadingSpinner />}>
+  <ComponentUsingBrowserAPIs />
+</ClientOnly>
+```
+
+**Option B**: Use `createClientOnlyFn()` for functions:
+
+```typescript
+const loadCountFromLS = createClientOnlyFn(() => {
+  const countFromLS = localStorage.getItem(LS_COUNT_KEY);
+  return countFromLS ? parseInt(countFromLS) : 0;
+});
+```
+
+### 4. **Type-Safe Server Functions**
+
+Server functions are called from client components using `useServerFn()`:
+
+```typescript
+const deleteTodo = useServerFn(deleteTodoServerFn);
+// Usage
+await deleteTodo({ data: { id: "123" } });
+```
+
+### 5. **File-Based Routing**
+
+Routes are automatically generated from the `src/routes` directory structure:
+
+- `src/routes/index.tsx` → `/`
+- `src/routes/todos/new/index.tsx` → `/todos/new`
+- `src/routes/todos/$id/edit/index.tsx` → `/todos/:id/edit`
+
+### 6. **Data Loading with Loaders**
+
+Routes can pre-load data on the server before rendering:
+
+```typescript
+export const Route = createFileRoute("/")({
+  component: App,
+  loader: () => todosLoaderServerFn(),
+});
+```
+
+### 7. **Optimistic UI Updates**
+
+The app demonstrates optimistic updates using `startTransition`:
+
+```typescript
+startTransition(async () => {
+  await toggleTodo({ data: { id, isCompleted: !isCompletedLocal } });
+  router.invalidate();
+});
+```
+
+### 8. **Input Validation**
+
+Server functions use Zod for runtime type checking and validation:
+
+```typescript
+.inputValidator(z.object({ id: z.string().min(1), name: z.string().min(1) }))
+```
+
+## 🎨 UI Components
+
+This project uses **Shadcn UI** components. To add new components:
+
+```bash
+npx shadcn@latest add [component-name]
+```
+
+For example:
+
+```bash
+npx shadcn@latest add button
+npx shadcn@latest add dialog
+npx shadcn@latest add form
+```
+
+## 🔧 Development Tools
+
+### TanStack DevTools
+
+The app includes TanStack DevTools for debugging:
+
+- Router DevTools panel
+- Query DevTools (if using TanStack Query)
+
+Access them via the floating button in the bottom-right corner during development.
+
+### Drizzle Studio
+
+Visual database browser and editor:
+
+```bash
+npm run db:studio
+```
+
+Opens at `https://local.drizzle.studio`
+
+## 📝 Database Schema
+
+The application uses a simple `todos` table:
+
+```typescript
+{
+  id: uuid (primary key)
+  name: text (not null)
+  isCompleted: boolean (not null)
+  createdAt: timestamp (not null, default: now())
+  updatedAt: timestamp (not null, auto-updated)
+}
+```
+
+## 🚢 Production Build
+
+1. Build the application:
 
 ```bash
 npm run build
 ```
 
-## Testing
-
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+2. Start the production server:
 
 ```bash
-npm run test
+npm run start
 ```
 
-## Styling
+The built files will be in the `dist` directory:
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+- `dist/client` - Client-side assets (JavaScript, CSS, images)
+- `dist/server` - Server-side bundle
 
-
-## Linting & Formatting
-
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
+Alternatively, you can preview the production build using Vite:
 
 ```bash
-npm run lint
-npm run format
-npm run check
+npm run serve
 ```
 
+## 📚 Learn More
 
-## Shadcn
+- [TanStack Start Documentation](https://tanstack.com/start)
+- [TanStack Router Documentation](https://tanstack.com/router)
+- [Drizzle ORM Documentation](https://orm.drizzle.team/)
+- [Shadcn UI Documentation](https://ui.shadcn.com/)
+- [Tailwind CSS Documentation](https://tailwindcss.com/)
 
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
+## 🤝 Contributing
 
-```bash
-pnpx shadcn@latest add button
-```
+Feel free to submit issues and enhancement requests!
 
+## 📄 License
 
-
-## Routing
-This project uses [TanStack Router](https://tanstack.com/router). The initial setup is a file based router. Which means that the routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add another a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you use the `<Outlet />` component.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-
-import { Link } from "@tanstack/react-router";
-
-export const Route = createRootRoute({
-  component: () => (
-    <>
-      <header>
-        <nav>
-          <Link to="/">Home</Link>
-          <Link to="/about">About</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <TanStackRouterDevtools />
-    </>
-  ),
-})
-```
-
-The `<TanStackRouterDevtools />` component is not required so you can remove it if you don't want it in your layout.
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-const peopleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/people",
-  loader: async () => {
-    const response = await fetch("https://swapi.dev/api/people");
-    return response.json() as Promise<{
-      results: {
-        name: string;
-      }[];
-    }>;
-  },
-  component: () => {
-    const data = peopleRoute.useLoaderData();
-    return (
-      <ul>
-        {data.results.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    );
-  },
-});
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-### React-Query
-
-React-Query is an excellent addition or alternative to route loading and integrating it into you application is a breeze.
-
-First add your dependencies:
-
-```bash
-npm install @tanstack/react-query @tanstack/react-query-devtools
-```
-
-Next we'll need to create a query client and provider. We recommend putting those in `main.tsx`.
-
-```tsx
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-// ...
-
-const queryClient = new QueryClient();
-
-// ...
-
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  );
-}
-```
-
-You can also add TanStack Query Devtools to the root route (optional).
-
-```tsx
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-
-const rootRoute = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <ReactQueryDevtools buttonPosition="top-right" />
-      <TanStackRouterDevtools />
-    </>
-  ),
-});
-```
-
-Now you can use `useQuery` to fetch your data.
-
-```tsx
-import { useQuery } from "@tanstack/react-query";
-
-import "./App.css";
-
-function App() {
-  const { data } = useQuery({
-    queryKey: ["people"],
-    queryFn: () =>
-      fetch("https://swapi.dev/api/people")
-        .then((res) => res.json())
-        .then((data) => data.results as { name: string }[]),
-    initialData: [],
-  });
-
-  return (
-    <div>
-      <ul>
-        {data.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export default App;
-```
-
-You can find out everything you need to know on how to use React-Query in the [React-Query documentation](https://tanstack.com/query/latest/docs/framework/react/overview).
-
-## State Management
-
-Another common requirement for React applications is state management. There are many options for state management in React. TanStack Store provides a great starting point for your project.
-
-First you need to add TanStack Store as a dependency:
-
-```bash
-npm install @tanstack/store
-```
-
-Now let's create a simple counter in the `src/App.tsx` file as a demonstration.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-function App() {
-  const count = useStore(countStore);
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-    </div>
-  );
-}
-
-export default App;
-```
-
-One of the many nice features of TanStack Store is the ability to derive state from other state. That derived state will update when the base state updates.
-
-Let's check this out by doubling the count using derived state.
-
-```tsx
-import { useStore } from "@tanstack/react-store";
-import { Store, Derived } from "@tanstack/store";
-import "./App.css";
-
-const countStore = new Store(0);
-
-const doubledStore = new Derived({
-  fn: () => countStore.state * 2,
-  deps: [countStore],
-});
-doubledStore.mount();
-
-function App() {
-  const count = useStore(countStore);
-  const doubledCount = useStore(doubledStore);
-
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-      <div>Doubled - {doubledCount}</div>
-    </div>
-  );
-}
-
-export default App;
-```
-
-We use the `Derived` class to create a new store that is derived from another store. The `Derived` class has a `mount` method that will start the derived store updating.
-
-Once we've created the derived store we can use it in the `App` component just like we would any other store using the `useStore` hook.
-
-You can find out everything you need to know on how to use TanStack Store in the [TanStack Store documentation](https://tanstack.com/store/latest).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
+This project is for educational purposes. Credits to [Web Dev Simplified](https://www.youtube.com/@WebDevSimplified) for teaching the concepts and patterns demonstrated in this application.

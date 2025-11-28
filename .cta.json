@@ -1,5 +1,5 @@
 {
-  "projectName": "tanstack-app",
+  "projectName": "todo-app-tanstack-start",
   "mode": "file-router",
   "typescript": true,
   "tailwind": true,
