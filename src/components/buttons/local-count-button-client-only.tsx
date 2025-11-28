@@ -1,9 +1,9 @@
+import { Button } from "@/components";
 import { ClientOnly } from "@tanstack/react-router";
 import { createClientOnlyFn } from "@tanstack/react-start";
 import { Loader2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { Button } from "../ui/button";
 
 const LS_COUNT_KEY = "count";
 

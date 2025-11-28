@@ -1,6 +1,6 @@
+import { Button } from "@/components";
 import { createClientOnlyFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Button } from "../ui/button";
 
 const LS_COUNT_KEY = "count";
 
