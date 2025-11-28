@@ -1,3 +1,4 @@
+import { LocalCountButtonClientOnly } from "@/components/buttons/local-count-button-client-only";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,9 @@ function App() {
           )}
         </div>
 
-        <div>
+        <div className="flex items-center gap-2">
+          <LocalCountButtonClientOnly />
+
           <Button className="flex items-center gap-2" asChild>
             <Link to="/todos/new">
               <PlusIcon /> Add Todo
