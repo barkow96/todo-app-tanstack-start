@@ -280,7 +280,9 @@ Opens at `https://local.drizzle.studio`
 
 ## 📝 Database Schema
 
-The application uses a simple `todos` table:
+The application uses the following database schema:
+
+### `todos` Table
 
 ```typescript
 {
@@ -291,6 +293,33 @@ The application uses a simple `todos` table:
   updatedAt: timestamp (not null, auto-updated)
 }
 ```
+
+### `tags` Table
+
+```typescript
+{
+  id: uuid (primary key)
+  name: text (not null, unique)
+  color: text (not null, default: '#000000')
+  createdAt: timestamp (not null, default: now())
+}
+```
+
+### `todo_tags` Table (Junction Table)
+
+```typescript
+{
+  todoId: uuid (foreign key -> todos.id, cascade on delete)
+  tagId: uuid (foreign key -> tags.id, cascade on delete)
+  createdAt: timestamp (not null, default: now())
+}
+```
+
+### Relationships
+
+- **Todos ↔ Tags**: Many-to-many relationship via `todo_tags` junction table
+- Each todo can have multiple tags
+- Each tag can be assigned to multiple todos
 
 ## 🚢 Production Build
 
