@@ -67,7 +67,7 @@ function RouteComponent() {
         </CardHeader>
 
         <CardContent>
-          <TodoForm todo={todo} />
+          <TodoForm key={todo.updatedAt.toISOString()} todo={todo} />
         </CardContent>
       </Card>
     </div>

@@ -29,7 +29,9 @@ const addTodoServerFn = createServerFn({ method: "POST" })
       .values({ name: data.name, isCompleted: false })
       .returning({ id: todosSchema.id });
 
-    if (!data.tagIds || data.tagIds.length === 0) return;
+    if (!data.tagIds || data.tagIds.length === 0) {
+      throw redirect({ to: "/" });
+    }
 
     await db.insert(todoTags).values(
       data.tagIds.map((tagId) => ({
@@ -57,7 +59,9 @@ const updateTodoServerFn = createServerFn({ method: "POST" })
 
     await db.delete(todoTags).where(eq(todoTags.todoId, data.id));
 
-    if (!data.tagIds || data.tagIds.length === 0) return;
+    if (!data.tagIds || data.tagIds.length === 0) {
+      throw redirect({ to: "/" });
+    }
 
     await db.insert(todoTags).values(
       data.tagIds.map((tagId) => ({
